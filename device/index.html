@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 controller</title>
+<style>
+:root{--bg:#eef2f3;--fg:#14262b;--lamp:#9aa8ac;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#14262b;--fg:#eef2f3}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);max-width:26rem;margin:auto;padding:1rem}
+#lamp{width:7rem;height:7rem;border-radius:50%;background:var(--lamp);margin:1rem auto}
+#lamp.on{background:#ffc42e;box-shadow:0 0 3rem #ffc42e}
+.center{text-align:center}
+#count{font-size:4rem;margin:0}
+button{width:48%;padding:1.2rem 0;font-size:1.1rem}
+table{width:100%;text-align:left;font-size:.9rem}
+</style>
+<h1>ESP32 controller</h1>
+<div id="lamp"></div>
+<p class="center" id="state">Connecting</p>
+<button onclick="setLed('on')">Power ON</button>
+<button onclick="setLed('off')" style="float:right">Power OFF</button>
+<div class="center"><p id="count">0</p><p>touches since start</p><p id="rtt"></p></div>
+<h2>Connected devices</h2>
+<table><thead><tr><th>MAC<th>IP<th>Access</thead><tbody id="devices"></tbody></table>
+<script>
+const $ = id => document.getElementById(id);
+async function api(path, options) {
+  const reply = await fetch(path, {cache: "no-store", ...options});
+  if (!reply.ok) throw new Error(reply.status);
+  return reply.json();
+}
+function showLed(led) {
+  $("lamp").className = led;
+  $("state").textContent = "LED is " + led;
+}
+async function setLed(state) {
+  try {
+    showLed((await api("/api/led", {method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({state})})).led);
+  } catch (e) { $("state").textContent = "Could not change the LED. Try again."; }
+}
+async function refresh() {
+  try {
+    const start = performance.now();
+    const status = await api("/api/status");
+    $("rtt").textContent = "Round trip " + Math.round(performance.now() - start) + " ms";
+    showLed(status.led);
+    $("count").textContent = status.touches;
+    const list = await api("/api/clients");
+    $("devices").replaceChildren(...list.map(c => {
+      const row = document.createElement("tr");
+      for (const text of [c.mac, c.ip || "no IP yet", c.allowed ? "Allowed" : "Not allowed"])
+        row.insertCell().textContent = text;
+      return row;
+    }));
+  } catch (e) { $("state").textContent = "No reply. Check the Wi-Fi connection."; }
+  setTimeout(refresh, 500);
+}
+refresh();
+</script>
+</html>

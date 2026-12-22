@@ -37,5 +37,4 @@ Measure on your own board, at least 10 times each, and record every reading here
 - Latency: phone at 1 m and at the far end of the room (the dashboard shows the round trip).
 - Touch delay: film the wire and screen together. Expect up to about 100 ms sampling plus 500 ms polling, plus network time.
 
-## AI use
-The initial code and this README were generated with an AI assistant (Claude), then checked by the team.
+
